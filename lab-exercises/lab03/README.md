@@ -1,6 +1,6 @@
 # 🛠️ Lab 3: Build Your Cloud9 Workstation
 
-**Duration:** 46 minutes
+**Duration:** 51 minutes
 **Difficulty:** Introductory
 **Day:** 1
 **Environment:** AWS Cloud9 on Amazon Linux 2
@@ -14,7 +14,7 @@ By the end of this lab, you will have:
 - Created your own AWS Cloud9 environment on Amazon Linux 2
 - Run `bootstrap.sh` to grow the root disk to 100 GB and install every tool the course needs
 - Explored essential Terraform commands and their purposes
-- Verified that Terraform can authenticate with AWS
+- Attached an IAM instance role and switched off Cloud9's managed credentials so Terraform can authenticate
 - Created an ECS cluster with Terraform and verified it in the AWS Console
 - Experienced the full Terraform lifecycle: `init`, `plan`, `apply`, `destroy`
 
@@ -173,21 +173,61 @@ The table below summarizes the commands you will use most frequently throughout 
 
 ---
 
-## 🔑 Exercise 3.4: Verify AWS Provider Configuration
+## 🔑 Exercise 3.4: Give Terraform Permission to Call AWS
 
-Cloud9 automatically provides temporary AWS credentials through its managed credentials feature. In this exercise, you will confirm that Terraform can use those credentials.
+Cloud9 supplies its own short-lived credentials by default, called **AWS managed temporary
+credentials**. They are deliberately restricted — several of the API calls Terraform needs
+are blocked outright — so they cannot be used for the rest of this course. Instead you will
+attach an IAM role to the EC2 instance behind your Cloud9 environment, then switch the
+managed credentials off.
 
-### Step 1 — Verify AWS Credentials
+### Step 1 — Attach the IAM Role to Your Instance
 
-Run the following command to confirm your identity and that valid credentials are available:
+1. Open the **EC2 Console** and click **Instances** in the left sidebar
+2. Find the instance named `aws-cloud9-<your-environment-name>-...`
+3. Select it, then choose **Actions** > **Security** > **Modify IAM role**
+4. In the dropdown, select **`Cloud9TerraformRole`**
+5. Click **Update IAM role**
+
+> **Note:** the role is already created for you. It grants everything the labs need and
+> read-only access to IAM, which Lab 4 requires for its `data "aws_iam_role"` lookup.
+
+### Step 2 — Turn Off AWS Managed Temporary Credentials
+
+Return to the Cloud9 IDE:
+
+1. Click the **gear icon** in the top-right corner to open **Preferences**
+2. In the left sidebar, select **AWS Settings**
+3. Turn **off** **AWS managed temporary credentials**
+
+> **Why this matters:** while that toggle is on, Cloud9 injects its own restricted
+> credentials into every shell, and they take precedence over the instance role. Terraform
+> would then fail partway through `apply` with permission errors that look random.
+
+### Step 3 — Remove Any Leftover Credentials File
+
+Cloud9 may have written a credentials file that would still override the instance role:
+
+```bash
+rm -f ~/.aws/credentials
+```
+
+### Step 4 — Verify You Are Using the Role
 
 ```bash
 aws sts get-caller-identity
 ```
 
-You should see JSON output containing your `UserId`, `Account`, and `Arn`. This confirms that AWS CLI (and by extension, Terraform) can authenticate with AWS.
+You should see an ARN containing **`assumed-role/Cloud9TerraformRole`**, like this:
 
-### Step 2 — Verify Your AWS Region
+```
+"Arn": "arn:aws:sts::001613358280:assumed-role/Cloud9TerraformRole/i-0abc123def456"
+```
+
+If the ARN still says `user/...` or `AWSCloud9...`, the managed credentials are still on
+— recheck Step 2, then close and reopen your terminal tab.
+
+### Step 5 — Verify Your AWS Region
 
 Check the currently configured region:
 
@@ -365,7 +405,7 @@ Use the checklist below to confirm you have completed all objectives:
 - [ ] Course repository is cloned to `~/environment/fargate-ecs`
 - [ ] Terraform is installed and `terraform version` returns a valid version
 - [ ] You understand the essential Terraform commands (`init`, `plan`, `apply`, `destroy`, `state list`, `state show`)
-- [ ] AWS credentials are working and `aws sts get-caller-identity` returns your account details
+- [ ] `aws sts get-caller-identity` returns an ARN containing `assumed-role/Cloud9TerraformRole`
 - [ ] You created an ECS cluster with `terraform apply` and verified it in the console
 - [ ] You destroyed the ECS cluster with `terraform destroy` and confirmed it was removed
 - [ ] The test directory has been cleaned up
@@ -434,17 +474,29 @@ chmod +x ~/environment/fargate-ecs/scripts/bootstrap.sh
 
 ### AWS Credentials Error
 
-Cloud9 manages AWS credentials automatically through its built-in managed credentials feature. If you encounter credential errors:
+Terraform in this course authenticates through the **instance role**, not Cloud9's managed
+credentials. If you hit credential or permission errors:
 
-1. In Cloud9, go to **Settings** (gear icon) > **AWS Settings**
-2. Confirm that **AWS managed temporary credentials** is turned **on**
-3. Restart your terminal and try again
+1. Run `aws sts get-caller-identity` — the ARN must contain `assumed-role/Cloud9TerraformRole`
+2. If it shows `user/...` or `AWSCloud9...` instead, the managed credentials are still on:
+   gear icon > **AWS Settings** > turn **off** **AWS managed temporary credentials**
+3. Run `rm -f ~/.aws/credentials`, then close and reopen the terminal tab
+4. If the ARN is still wrong, confirm in the **EC2 Console** that `Cloud9TerraformRole` is
+   attached to your `aws-cloud9-*` instance (Actions > Security > Modify IAM role)
 
 ### "No valid credential sources found"
 
-1. Run `aws sts get-caller-identity` to test whether the AWS CLI can authenticate
-2. If it fails, open Cloud9 **Preferences** > **AWS Settings** > **Credentials** and verify managed credentials are enabled
-3. If the issue persists, try closing and reopening the Cloud9 terminal
+This means no credentials were found at all — the managed credentials are off (correct) but
+the instance role is missing.
+
+1. Open the **EC2 Console** > **Instances** > your `aws-cloud9-*` instance
+2. Check **Actions** > **Security** > **Modify IAM role** — it should be `Cloud9TerraformRole`
+3. Attach it if blank, then close and reopen the Cloud9 terminal tab
+
+### "AccessDenied" or "UnauthorizedOperation" partway through `terraform apply`
+
+Almost always the managed credentials are still on and are overriding the instance role.
+Recheck Exercise 3.4 Steps 2 and 3, then re-run `terraform apply`.
 
 ### Terraform Init Fails to Download Provider
 
