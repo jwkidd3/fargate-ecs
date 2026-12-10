@@ -144,36 +144,7 @@ troubleshooting section at the end of this lab.
 
 ---
 
-## 📖 Exercise 3.3: Understand Terraform Commands
-
-### Step 1 — Explore the Help Output
-
-Run the following to see all available Terraform commands:
-
-```bash
-terraform --help
-```
-
-Take a moment to read through the listed commands and their short descriptions.
-
-### Step 2 — Review Essential Commands
-
-The table below summarizes the commands you will use most frequently throughout this course:
-
-| Command | Purpose | When to Use |
-|---|---|---|
-| `terraform init` | Initialize working directory | First time, or after adding providers |
-| `terraform plan` | Preview changes | Before every apply |
-| `terraform apply` | Create/update infrastructure | When ready to deploy |
-| `terraform destroy` | Remove all infrastructure | When done with resources |
-| `terraform state list` | List tracked resources | To see what Terraform manages |
-| `terraform state show` | Show resource details | To inspect a specific resource |
-
-> **Tip:** You can also run `terraform <command> --help` to get detailed help for any specific command. For example: `terraform plan --help`.
-
----
-
-## 🔑 Exercise 3.4: Give Terraform Permission to Call AWS
+## 🔑 Exercise 3.3: Give Terraform Permission to Call AWS
 
 Cloud9 supplies its own short-lived credentials by default, called **AWS managed temporary
 credentials**. They are deliberately restricted — several of the API calls Terraform needs
@@ -252,6 +223,35 @@ You should see:
 ```
 us-east-1
 ```
+
+---
+
+## 📖 Exercise 3.4: Understand Terraform Commands
+
+### Step 1 — Explore the Help Output
+
+Run the following to see all available Terraform commands:
+
+```bash
+terraform --help
+```
+
+Take a moment to read through the listed commands and their short descriptions.
+
+### Step 2 — Review Essential Commands
+
+The table below summarizes the commands you will use most frequently throughout this course:
+
+| Command | Purpose | When to Use |
+|---|---|---|
+| `terraform init` | Initialize working directory | First time, or after adding providers |
+| `terraform plan` | Preview changes | Before every apply |
+| `terraform apply` | Create/update infrastructure | When ready to deploy |
+| `terraform destroy` | Remove all infrastructure | When done with resources |
+| `terraform state list` | List tracked resources | To see what Terraform manages |
+| `terraform state show` | Show resource details | To inspect a specific resource |
+
+> **Tip:** You can also run `terraform <command> --help` to get detailed help for any specific command. For example: `terraform plan --help`.
 
 ---
 
@@ -496,7 +496,7 @@ the instance role is missing.
 ### "AccessDenied" or "UnauthorizedOperation" partway through `terraform apply`
 
 Almost always the managed credentials are still on and are overriding the instance role.
-Recheck Exercise 3.4 Steps 2 and 3, then re-run `terraform apply`.
+Recheck Exercise 3.3 Steps 2 and 3, then re-run `terraform apply`.
 
 ### Terraform Init Fails to Download Provider
 
